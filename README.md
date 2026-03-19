@@ -46,3 +46,7 @@ Rooms and hallways are provided by the **FloorMaps** library. The generator uses
 
 - Godot 4.6 (.NET / C#)
 - [FloorMaps](../floormaps) — referenced as a local project DLL
+
+## Demo
+
+![demo 1](./img/demo1.gif)
