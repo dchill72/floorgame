@@ -1,6 +1,10 @@
 # Godot build output
 .godot/
 export/
+FloorGame.pck
+FloorGame.sh
+FloorGame.x86_64
+data_FloorGame_linuxbsd_x86_64
 
 # Mono / .NET
 .mono/

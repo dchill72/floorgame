@@ -42,6 +42,8 @@ public partial class MapGenerator : Node3D
 
 		_player = new Player { Position = new Vector3(cx, 0f, cz) };
 		AddChild(_player);
+		_player.Camera.MakeCurrent();
+		Input.MouseMode = Input.MouseModeEnum.Captured;
 
 		// Overwatch camera — orthographic top-down, covers the full map
 		// Toggle with Tab
@@ -51,6 +53,15 @@ public partial class MapGenerator : Node3D
 
 	public override void _UnhandledInput(InputEvent @event)
 	{
+		if (@event is InputEventKey { Pressed: true, Keycode: Key.F11 })
+		{
+			var mode = DisplayServer.WindowGetMode();
+			DisplayServer.WindowSetMode(mode == DisplayServer.WindowMode.Fullscreen
+				? DisplayServer.WindowMode.Windowed
+				: DisplayServer.WindowMode.Fullscreen);
+			return;
+		}
+
 		if (@event is not InputEventKey { Pressed: true, Keycode: Key.Tab }) return;
 
 		_isoActive = !_isoActive;

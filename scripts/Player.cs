@@ -1,4 +1,3 @@
-using System.Threading.Tasks.Dataflow;
 using Godot;
 
 public partial class Player : CharacterBody3D
@@ -18,14 +17,15 @@ public partial class Player : CharacterBody3D
 
 		// Collision capsule: total height ~1.8 m (cylinder 1.0 + caps 2×0.4)
 		// Centred at y=0.9 so the base sits at y=0 (floor level)
-		var capsule = new CapsuleShape3D { Radius = 0.4f, Height = 1.0f };
-		var shape   = new CollisionShape3D { Shape = capsule };
-		shape.Position = new Vector3(0f, 0.9f, 0f);
+		var shape = new CollisionShape3D
+		{
+			Shape    = new CapsuleShape3D { Radius = 0.4f, Height = 1.0f },
+			Position = new Vector3(0f, 0.9f, 0f),
+		};
 		AddChild(shape);
 
 		// Camera at eye height
-		Camera          = new Camera3D();
-		Camera.Position = new Vector3(0f, MeshBuilder.EyeHeight, 0f);
+		Camera = new Camera3D { Position = new Vector3(0f, MeshBuilder.EyeHeight, 0f) };
 		AddChild(Camera);
 
 		// Overwatch marker — flat unshaded cyan disc, large enough to see at map scale
@@ -36,9 +36,7 @@ public partial class Player : CharacterBody3D
 		};
 		var disc = new CylinderMesh { TopRadius = 1.5f, BottomRadius = 1.5f, Height = 0.1f };
 		AddChild(new MeshInstance3D { Mesh = disc, MaterialOverride = mat,
-			Position = new Vector3(0f, MeshBuilder.WallHeight + 0.5f, 0f) });
-
-		Input.MouseMode = Input.MouseModeEnum.Captured;
+			Position = new Vector3(0f, MeshBuilder.WallHeight + 20f, 0f) });
 	}
 
 	public override void _PhysicsProcess(double delta)
@@ -57,7 +55,6 @@ public partial class Player : CharacterBody3D
 			dir = dir.Normalized();
 
 		Velocity = dir * MoveSpeed;
-		GD.Print($"[FloorGame] Player Position: ({this.GlobalPosition})");
 		MoveAndSlide();
 	}
 
