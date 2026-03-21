@@ -20,6 +20,11 @@ public static class MeshBuilder
 	public static Color HallwayCeilingColor = new Color(0.32f, 0.34f, 0.40f);
 	public static Color HallwayWallColor    = new Color(0.45f, 0.47f, 0.52f);
 
+	// ── Light flicker constants ─────────────────────────────────────────────
+	public const float LightBaseEnergy    = 0.2f;
+	public const float LightFlickerAmount = 2.5f;
+	public const float LightFlickerSpeed  = 4.0f;
+
 	public static Node3D BuildWorld(FloorMap map)
 	{
 		var root = new Node3D { Name = "DungeonWorld" };
@@ -45,11 +50,13 @@ public static class MeshBuilder
 			float cz = (room.Bounds.Y + room.Bounds.Height * 0.5f) * TileSize;
 			float radius = Mathf.Max(room.Bounds.Width, room.Bounds.Height) * TileSize * 1.4f;
 
-			var light = new OmniLight3D
+			var light = new FlickeringLight3D
 			{
 				Position      = new Vector3(cx, ceilingHeight * 0.75f, cz),
 				OmniRange     = radius,
-				LightEnergy   = 2.0f,
+				BaseEnergy    = LightBaseEnergy,
+				FlickerAmount = LightFlickerAmount,
+				FlickerSpeed  = LightFlickerSpeed,
 				LightColor    = new Color(1.0f, 0.88f, 0.65f),
 			};
 			root.AddChild(light);
