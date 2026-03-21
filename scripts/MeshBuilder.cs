@@ -9,22 +9,35 @@ public static class MeshBuilder
 	public const float EyeHeight  = 1.6f;
 	public const float WaterLevel = 0.05f;
 
+	// ── Surface colour constants ────────────────────────────────────────────
+	// Edit these to repaint every room/hallway surface in one place.
+
+	public static Color RoomFloorColor      = new Color(0.25f, 0.20f, 0.20f);
+	public static Color RoomCeilingColor    = new Color(0.30f, 0.30f, 0.30f);
+	public static Color RoomWallColor       = new Color(0.55f, 0.50f, 0.40f);
+
+	public static Color HallwayFloorColor   = new Color(0.25f, 0.20f, 0.20f);
+	public static Color HallwayCeilingColor = new Color(0.32f, 0.34f, 0.40f);
+	public static Color HallwayWallColor    = new Color(0.45f, 0.47f, 0.52f);
+
 	public static Node3D BuildWorld(FloorMap map)
 	{
 		var root = new Node3D { Name = "DungeonWorld" };
 
-		var roomFloorMat   = CreateMaterial(new Color(0.55f, 0.50f, 0.40f));
-		var roomWallMat    = CreateMaterial(new Color(0.65f, 0.60f, 0.50f));
-		var hallwayFloorMat = CreateMaterial(new Color(0.38f, 0.40f, 0.45f));
-		var hallwayWallMat  = CreateMaterial(new Color(0.45f, 0.47f, 0.52f));
-		var waterMat        = CreateWaterMaterial();
+		var roomFloorMat      = CreateMaterial(RoomFloorColor);
+		var roomCeilingMat    = CreateMaterial(RoomCeilingColor);
+		var roomWallMat       = CreateMaterial(RoomWallColor);
+		var hallwayFloorMat   = CreateMaterial(HallwayFloorColor);
+		var hallwayCeilingMat = CreateMaterial(HallwayCeilingColor);
+		var hallwayWallMat    = CreateMaterial(HallwayWallColor);
+		var waterMat          = CreateWaterMaterial();
 
 		// One Node3D per room — natural unit for future frustum/occlusion culling
 		foreach (var room in map.Rooms)
 		{
 			float ceilingHeight = room.Height;
 
-			var roomNode = BuildRoomGeometry(map, room, roomFloorMat, roomWallMat, waterMat, ceilingHeight);
+			var roomNode = BuildRoomGeometry(map, room, roomFloorMat, roomCeilingMat, roomWallMat, waterMat, ceilingHeight);
 			root.AddChild(roomNode);
 
 			// Warm point light at room centre, hung at 75% of the ceiling height
@@ -46,7 +59,7 @@ public static class MeshBuilder
 		int hi = 0;
 		foreach (var hallway in map.Hallways)
 		{
-			var hallNode = BuildHallwayGeometry(map, hallway, hi++, hallwayFloorMat, hallwayWallMat, waterMat);
+			var hallNode = BuildHallwayGeometry(map, hallway, hi++, hallwayFloorMat, hallwayCeilingMat, hallwayWallMat, waterMat);
 			root.AddChild(hallNode);
 		}
 
@@ -57,14 +70,16 @@ public static class MeshBuilder
 
 	private static Node3D BuildRoomGeometry(
 		FloorMap map, Room room,
-		Material floorMat, Material wallMat, Material waterMat,
+		Material floorMat, Material ceilingMat, Material wallMat, Material waterMat,
 		float ceilingHeight)
 	{
-		var node    = new Node3D { Name = $"Room_{room.Id}" };
-		var floorSt = new SurfaceTool();
-		var wallSt  = new SurfaceTool();
-		var waterSt = new SurfaceTool();
+		var node       = new Node3D { Name = $"Room_{room.Id}" };
+		var floorSt    = new SurfaceTool();
+		var ceilingSt  = new SurfaceTool();
+		var wallSt     = new SurfaceTool();
+		var waterSt    = new SurfaceTool();
 		floorSt.Begin(Mesh.PrimitiveType.Triangles);
+		ceilingSt.Begin(Mesh.PrimitiveType.Triangles);
 		wallSt.Begin(Mesh.PrimitiveType.Triangles);
 		waterSt.Begin(Mesh.PrimitiveType.Triangles);
 
@@ -76,7 +91,7 @@ public static class MeshBuilder
 			if (map.GetTile(x, y) != TileType.RoomFloor) continue;
 
 			AddFloor(floorSt, x, y);
-			AddCeiling(floorSt, x, y, ceilingHeight);
+			AddCeiling(ceilingSt, x, y, ceilingHeight);
 			AddWaterQuad(waterSt, x, y);
 			hasFloor = true;
 			hasWater = true;
@@ -91,8 +106,9 @@ public static class MeshBuilder
 			else if (map.GetTile(x - 1, y) == TileType.HallwayFloor) { AddWestWall(wallSt,  x, y, ceilingHeight, WallHeight); hasWalls = true; }
 		}
 
-		if (hasFloor) AddMeshToNode(node, floorSt, floorMat);
-		if (hasWalls) AddMeshToNode(node, wallSt,  wallMat);
+		if (hasFloor) AddMeshToNode(node, floorSt,   floorMat);
+		if (hasFloor) AddMeshToNode(node, ceilingSt, ceilingMat);
+		if (hasWalls) AddMeshToNode(node, wallSt,    wallMat);
 		if (hasWater) AddTransparentMeshToNode(node, waterSt, waterMat);
 
 		return node;
@@ -102,13 +118,15 @@ public static class MeshBuilder
 
 	private static Node3D BuildHallwayGeometry(
 		FloorMap map, Hallway hallway, int index,
-		Material floorMat, Material wallMat, Material waterMat)
+		Material floorMat, Material ceilingMat, Material wallMat, Material waterMat)
 	{
-		var node    = new Node3D { Name = $"Hallway_{index}" };
-		var floorSt = new SurfaceTool();
-		var wallSt  = new SurfaceTool();
-		var waterSt = new SurfaceTool();
+		var node      = new Node3D { Name = $"Hallway_{index}" };
+		var floorSt   = new SurfaceTool();
+		var ceilingSt = new SurfaceTool();
+		var wallSt    = new SurfaceTool();
+		var waterSt   = new SurfaceTool();
 		floorSt.Begin(Mesh.PrimitiveType.Triangles);
+		ceilingSt.Begin(Mesh.PrimitiveType.Triangles);
 		wallSt.Begin(Mesh.PrimitiveType.Triangles);
 		waterSt.Begin(Mesh.PrimitiveType.Triangles);
 
@@ -124,7 +142,7 @@ public static class MeshBuilder
 			if (map.GetTile(x, y) != TileType.HallwayFloor) continue;
 
 			AddFloor(floorSt, x, y);
-			AddCeiling(floorSt, x, y, WallHeight);
+			AddCeiling(ceilingSt, x, y, WallHeight);
 			AddWaterQuad(waterSt, x, y);
 			hasFloor = true;
 			hasWater = true;
@@ -135,8 +153,9 @@ public static class MeshBuilder
 			if (map.GetTile(x - 1, y) == TileType.Empty) { AddWestWall(wallSt,  x, y, WallHeight); hasWalls = true; }
 		}
 
-		if (hasFloor) AddMeshToNode(node, floorSt, floorMat);
-		if (hasWalls) AddMeshToNode(node, wallSt,  wallMat);
+		if (hasFloor) AddMeshToNode(node, floorSt,   floorMat);
+		if (hasFloor) AddMeshToNode(node, ceilingSt, ceilingMat);
+		if (hasWalls) AddMeshToNode(node, wallSt,    wallMat);
 		if (hasWater) AddTransparentMeshToNode(node, waterSt, waterMat);
 
 		return node;
